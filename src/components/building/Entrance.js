@@ -1,10 +1,16 @@
 import * as THREE from 'three';
 import { CORRIDOR_D, FLOOR_H, WALL_H, T, M, box, label } from './Shared.js';
 
-// ---------- Penutup ujung lorong, area tangga, dan pintu masuk ----------
+// ---------- Penutup ujung gedung, area tangga (kiri & kanan), dan pintu masuk ----------
+// Ujung gedung ada di x = -22 (kiri, pintu masuk) dan x = 22 (kanan, pintu belakang).
+// Di tiap ujung ada area tangga selebar 4 (x 18..22 dan x -22..-18), z -12..12.
+
+export const END_X = 22;                 // pusat dinding kanan
+export const ENTRANCE_X = -22 + T / 2;   // pusat dinding kiri (pintu masuk)
+
 function entranceDoor(parent) {
   const entrance = new THREE.Group();
-  entrance.position.set(-18 + T / 2, 0, 0);
+  entrance.position.set(ENTRANCE_X, 0, 0);
   entrance.rotation.y = Math.PI / 2;
 
   // Dua daun pintu (sisi kedua dicerminkan)
@@ -24,19 +30,38 @@ function entranceDoor(parent) {
 
 export function closeEnds(floor, level) {
   const h = level === 0 ? FLOOR_H : WALL_H;
-  const leftX = -18 + T / 2;
 
-  // Ujung kiri lorong
+  // ===== Ujung kiri (pintu masuk) =====
   if (level === 0) {
-    [-1.6, 1.6].forEach((z) => box(floor, T, h, 0.8, M.wall, leftX, h / 2, z));
-    box(floor, T, h - 2.8, 2.4, M.wall, leftX, 2.8 + (h - 2.8) / 2, 0);
+    const HW = 1.2;                 // setengah lebar lubang pintu masuk
+    const DH = 2.8;                 // tinggi lubang pintu masuk
+    const segLen = 12 + T / 2 - HW;
+    [-1, 1].forEach((s) =>
+      box(floor, T, h, segLen, M.wall, ENTRANCE_X, h / 2, s * (HW + segLen / 2))
+    );
+    box(floor, T, h - DH, HW * 2, M.wall, ENTRANCE_X, DH + (h - DH) / 2, 0);
     entranceDoor(floor);
-    label(floor, 'PINTU MASUK', -19.8, 3.3, 0, 3.2);
+    label(floor, 'PINTU MASUK', -22 - 1.8, 3.3, 0, 3.2);
   } else {
-    box(floor, T, h, CORRIDOR_D, M.wall, leftX, h / 2, 0);
+    box(floor, T, h, 24 + T, M.wall, ENTRANCE_X, h / 2, 0);
   }
 
-  // Dinding area tangga
-  box(floor, T, h, 24 + T, M.wall, 22, h / 2, 0);
-  [-12, 12].forEach((z) => box(floor, 4, h, T, M.wall, 20, h / 2, z));
+  // ===== Ujung kanan (pintu belakang) =====
+  if (level === 0) {
+    // Lantai 1: ada lubang untuk pintu belakang (dinding dibagi jadi 2 + palang atas)
+    const OW = 0.75;              // setengah lebar lubang pintu belakang
+    const DH = 2.6;               // tinggi lubang pintu belakang
+    const segLen = 12 + T / 2 - OW;
+    [-1, 1].forEach((s) =>
+      box(floor, T, h, segLen, M.wall, END_X, h / 2, s * (OW + segLen / 2))
+    );
+    box(floor, T, h - DH, OW * 2, M.wall, END_X, DH + (h - DH) / 2, 0);
+  } else {
+    box(floor, T, h, 24 + T, M.wall, END_X, h / 2, 0);
+  }
+
+  // ===== Dinding samping area tangga (kiri & kanan) =====
+  [-20, 20].forEach((x) =>
+    [-12, 12].forEach((z) => box(floor, 4, h, T, M.wall, x, h / 2, z))
+  );
 }

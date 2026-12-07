@@ -4,7 +4,7 @@ import { createCameraControls } from '../interactions/CameraControl.js';
 const sceneObjects = [];
 
 // ---------------------------------------------------------
-// MATERIAL UPGRADE (Tambahkan roughness & metalness)
+// MATERIAL UPGRADE (Mempertahankan milik Anda)
 // ---------------------------------------------------------
 const materials = {
     wall: new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.9, metalness: 0.0 }),
@@ -71,6 +71,7 @@ function addRoom(parent, name, x, z, width, depth, floorY, doorSide = 'front') {
 
     parent.add(group);
     sceneObjects.push(group);
+
     return group;
 }
 
@@ -88,6 +89,7 @@ function addStaircase(parent, x, z, y) {
         step.receiveShadow = true;
         group.add(step);
     }
+
     parent.add(group);
 }
 
@@ -96,7 +98,10 @@ function addFloor(parent, y) {
 }
 
 function createBuilding(parent) {
+    // Lantai dasar
     addFloor(parent, 0);
+
+    // Lantai dua
     addFloor(parent, 4.2);
 
     const firstFloor = [
@@ -123,9 +128,9 @@ function createBuilding(parent) {
 
     addCorridor(parent, 0, 0, 29, 2, 0);
     addCorridor(parent, 0, 0, 29, 2, 4.2);
+
     addStaircase(parent, 13, 7, 0);
 }
-
 
 // =========================================================
 // AREA UTAMA: SETUP SCENE, CAMERA, LIGHTING & RENDERER
@@ -164,7 +169,6 @@ export function createBuildingScene(container) {
     // 3. LIGHTING (Pencahayaan Realistis)
     
     // A. Cahaya Langit (Hemisphere) - Pengganti AmbientLight
-    // Warna langit (biru) dan warna pantulan tanah (abu-abu)
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
     hemiLight.position.set(0, 50, 0);
     scene.add(hemiLight);
@@ -194,7 +198,9 @@ export function createBuildingScene(container) {
 
     // 4. Panggil Building & Environment
     createBuilding(scene);
-    // Panggil OutdoorArea Anda di sini (jika tidak dipanggil di dalam createBuilding)
+    
+    // CATATAN: Jika Anda memanggil createOutdoorArea di dalam file Building.js, 
+    // biarkan baris di bawah ini tetap menjadi komentar.
     // import { createOutdoorArea } from '../components/environment/OutdoorArea.js';
     // scene.add(createOutdoorArea());
 

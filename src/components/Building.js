@@ -11,7 +11,7 @@ import { closeEnds } from './building/Entrance.js';
 import { createMosque } from './building/Masjid.js';
 import { createKantin } from './building/Kantin.js';
 
-// IMPORT TAMAN OUTDOOR (Pastikan file OutdoorArea.js sudah dibuat di folder environment)
+// TAMBAHKAN IMPORT TAMAN ANDA DI SINI
 import { createOutdoorArea } from './environment/OutdoorArea.js'; 
 
 export const BUILDING_SCALE = 1.5; // 1 = ukuran semula
@@ -23,10 +23,9 @@ export function createBuilding() {
   building.name = 'gedung';
 
   // =========================================================================
-  // 1. TAMBAHKAN TAMAN & OUTDOOR AREA DI SINI
+  // 1. TAMBAHKAN TAMAN & OUTDOOR AREA DI SINI (Kode Anda)
   // =========================================================================
   const taman = createOutdoorArea();
-  // Posisi (0,0,0) agar rumput menutupi seluruh area dasar gedung
   taman.position.set(0, 0, 0); 
   building.add(taman);
   // =========================================================================
@@ -80,31 +79,121 @@ export function createBuilding() {
     return floor;
   });
 
-  // Area tangga di sisi kanan gedung
-  box(floors[0], 4, 0.2, 24, M.corridor, 20, -0.1, 0);
-  box(floors[1], 4, 0.2, 4, M.corridor, 20, -0.1, 0); // bordes lantai 2
-  floors[0].add(createStairs());
+  // ---------- Area tangga di kedua ujung gedung (Kode Teman Anda) ----------
+  // sx = +1 : kanan (dekat pintu belakang), sx = -1 : kiri (dekat pintu masuk, cermin)
+  [1, -1].forEach((sx) => {
+    box(floors[0], 4, 0.2, 24, M.corridor, 20 * sx, -0.1, 0);   // lantai area tangga
+    box(floors[1], 4, 0.2, 4, M.corridor, 20 * sx, -0.1, 0);    // bordes lantai 2
+
+    // Selasar lantai 2 di sebelah tangga (|x| 20..22, z 2..12), menyambung ke bordes
+    box(floors[1], 2, 0.2, 10, M.corridor, 21 * sx, -0.1, 7);
+    // Pagar pengaman di tepi lubang tangga (dibuka di dekat puncak supaya bisa berpindah)
+    box(floors[1], 0.06, 0.9, 8.2, M.partition, 20.03 * sx, 0.45, 6.3);
+
+    // Tiang penyangga selasar lantai 2 (sisi dalam & luar) + balok di bawah pelat
+    [20.15, 21.85].forEach((x) => {
+      [2.3, 7, 11.7].forEach((z) => {
+        box(floors[1], 0.3, FLOOR_H, 0.3, M.partition, x * sx, -FLOOR_H / 2 - 0.1, z);
+      });
+      box(floors[1], 0.3, 0.3, 10, M.partition, x * sx, -0.35, 7);   // balok
+    });
+
+    // Pagar penutup bagian depan lubang tangga (sisi lorong/bordes)
+    box(floors[1], 2, 0.9, 0.06, M.partition, 19 * sx, 0.45, 2.05);
+
+    // Pagar tepi depan bordes lantai 2 + tiang & balok penyangga
+    box(floors[1], 4, 0.9, 0.06, M.partition, 20 * sx, 0.45, -1.95);
+    [18.15, 21.85].forEach((x) => {
+      box(floors[1], 0.3, FLOOR_H, 0.3, M.partition, x * sx, -FLOOR_H / 2 - 0.1, -1.75);
+    });
+    box(floors[1], 4, 0.3, 0.3, M.partition, 20 * sx, -0.35, -1.75);
+  });
+
+  floors[0].add(createStairs());   // 2 tangga (kiri & kanan)
   floors.forEach(closeEnds);
 
-  // Pintu belakang di ujung kanan gedung (seberang pintu masuk, menghadap kantin)
+  // ---------- Pintu belakang (Kode Teman Anda) ----------
+  const HOLE_W = 1.5;
+  const HOLE_H = 2.6;
+  const GAP = 0.01;     
+  const TRIM = 0.12;    
+
   const backDoor = new THREE.Group();
-  backDoor.position.set(22.2, 0, 0);   // ubah z kalau menabrak tangga
-  backDoor.rotation.y = Math.PI / 2;   // menghadap ke kanan (arah kantin)
+  backDoor.position.set(22, 0, 0);     
+  backDoor.rotation.y = Math.PI / 2;   
 
-  box(backDoor, 1.8, 2.6, 0.12, M.partition, 0, 1.3, -0.02);  // kusen
+  // Lis di sisi luar dinding, menutupi celah di tepi daun pintu
+  const trimZ = T / 2 + 0.02;
+  [-1, 1].forEach((s) =>
+    box(backDoor, TRIM, HOLE_H + TRIM, 0.04, M.partition,
+      s * (HOLE_W / 2 + TRIM / 2 - 0.02), (HOLE_H + TRIM) / 2, trimZ));
+  box(backDoor, HOLE_W + TRIM * 2 - 0.04, TRIM, 0.05, M.partition,
+    0, HOLE_H - 0.02 + TRIM / 2, trimZ + 0.005);
 
+  // Daun pintu: di dalam lubang, sebidang dengan dinding
+  const leafW = HOLE_W - GAP * 2;
+  const leafH = HOLE_H - GAP * 2;
   const hinge = new THREE.Group();
-  hinge.name = 'pintu';                // supaya bisa dibuka dengan klik
-  hinge.position.x = 0.7;              // engsel di sisi kanan, pintu membuka ke luar
-  box(hinge, 1.4, 2.4, 0.08, M.door, -0.7, 1.2, 0.1);
-  box(hinge, 0.1, 0.1, 0.16, M.gold, -1.2, 1.2, 0.1);          // gagang
+  hinge.name = 'pintu';                              
+  hinge.position.set(HOLE_W / 2 - GAP, 0, 0);        
+  box(hinge, leafW, leafH, 0.06, M.door, -leafW / 2, GAP + leafH / 2, 0);
+  box(hinge, 0.1, 0.1, 0.16, M.gold, -(leafW - 0.25), 1.1, 0);   
   backDoor.add(hinge);
 
-  label(backDoor, 'PINTU BELAKANG', 0, 3.3, 0.3, 3.2);
+  // Atap teras di atas pintu belakang
+  const PORCH_W = 3.4;    
+  const PORCH_D = 2.8;    
+  const PORCH_Y = 3.8;    
+  const canopy = new THREE.Group();
+  canopy.position.set(0, PORCH_Y, T / 2);   
+  canopy.rotation.x = 0.1;                  
+  box(canopy, PORCH_W, 0.12, PORCH_D, M.dark, 0, 0, PORCH_D / 2);
+  box(canopy, PORCH_W + 0.1, 0.2, 0.08, M.white, 0, -0.04, PORCH_D);  
+  backDoor.add(canopy);
+
+  // Dua tiang penyangga atap teras di sisi depan
+  [-1.35, 1.35].forEach((x) =>
+    box(backDoor, 0.14, 3.5, 0.14, M.partition, x, 1.75, 2.5)
+  );
+
+  // Papan nama digantung di bawah atap teras
+  label(backDoor, 'PINTU BELAKANG', 0, 3.0, 1.35, 2.4);
+
   floors[0].add(backDoor);
 
-  // Masjid digeser mundur supaya tidak menabrak gedung yang sudah diperbesar
-  const MOSQUE_GAP = 20; // makin besar, makin jauh di belakang gedung
+  // ---------- Atap pelana gedung (Kode Teman Anda) ----------
+  const ROOF_MAT = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.8 });
+  const OVERHANG = 1.2;   
+  const RISE = 2.5;       
+  const maxExtra = Math.max(0, ...plan.flat().map(([, f]) => f.extra || 0));
+  const halfSpan = (CORRIDOR_D + ROOM_D) / 2 + ROOM_D / 2 + maxExtra + OVERHANG;
+  const xMin = -22 - OVERHANG;            
+  const xMax = 22 + T / 2 + OVERHANG;     
+
+  const profile = new THREE.Shape();
+  profile.moveTo(-halfSpan, 0);
+  profile.lineTo(halfSpan, 0);
+  profile.lineTo(0, RISE);
+  profile.closePath();
+  const roofGeo = new THREE.ExtrudeGeometry(profile, {
+    depth: xMax - xMin,
+    bevelEnabled: false,
+  });
+  const roofMesh = new THREE.Mesh(roofGeo, [M.wall, ROOF_MAT]);
+  roofMesh.rotation.y = Math.PI / 2;               
+  roofMesh.position.set(xMin, WALL_H + 0.01, 0);   
+  roofMesh.castShadow = true;
+  roofMesh.receiveShadow = true;
+
+  const roof = new THREE.Group();
+  roof.name = 'atap';
+  roof.scale.setScalar(S);
+  roof.position.y = FLOOR_H * S;                   
+  roof.add(roofMesh);
+  building.add(roof);
+
+  // ---------- Masjid ----------
+  const MOSQUE_GAP = 20; 
   const dx = -20.5 * (S - 1);
   const mx = -8 + dx;
   const mz = -30 - MOSQUE_GAP;
@@ -112,18 +201,19 @@ export function createBuilding() {
   mosque.position.set(mx, 0, mz);
   building.add(mosque);
 
-  // Jalan penghubung dari pintu masuk ke pintu masjid
-  const roadX = -21 + dx;   // jalan menyamping dari pintu masuk
-  const doorX = mx - 9;     // titik di depan pintu masjid
-  box(building, 5, 0.1, 4, M.corridor, -20.5 * S, -0.15, 0);                    // depan pintu masuk
-  box(building, 4, 0.1, 2 - mz, M.corridor, roadX, -0.16, (2 + mz) / 2);        // menuju belakang gedung
+  // Jalan penghubung dari pintu masuk ke pintu masjid (Kode Teman Anda)
+  const entryX = -22 * S;        
+  const roadX = entryX - 3;      
+  const doorX = mx - 9;          
+  box(building, 5, 0.1, 4, M.corridor, entryX - 2.5, -0.15, 0);                 
+  box(building, 4, 0.1, 2 - mz, M.corridor, roadX, -0.16, (2 + mz) / 2);        
   box(building, Math.abs(doorX - roadX) + 4, 0.1, 4, M.corridor,
-    (doorX + roadX) / 2, -0.15, mz);                                            // penyambung ke masjid
-  box(building, 4, 0.1, 4, M.corridor, doorX, -0.15, mz);  
-  
-  // Kantin di luar gedung, sisi kanan (setelah area tangga)
-  const KANTIN_GAP = 25;            // jarak dari gedung ke kantin, makin besar makin jauh
-  const edgeX = 22 * S;             // tepi kanan gedung (area tangga)
+    (doorX + roadX) / 2, -0.15, mz);                                            
+  box(building, 4, 0.1, 4, M.corridor, doorX, -0.15, mz);
+
+  // ---------- Kantin (Kode Teman Anda) ----------
+  const KANTIN_GAP = 25;            
+  const edgeX = 22 * S;             
   const kantin = createKantin();
   kantin.position.set(edgeX + KANTIN_GAP + 8, 0, 0);
   building.add(kantin);

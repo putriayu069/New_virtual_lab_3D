@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { M } from '../components/building/Shared.js';
+import { createCollision } from './Collision.js'; // Fitur Collision dari teman Anda
 
 export function createWalkControls(camera, renderer, building, orbitControls) {
   const pointer = new PointerLockControls(camera, renderer.domElement);
@@ -63,6 +64,9 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
       walkableMeshes.push(object);
     }
   });
+
+  // Tabrakan dengan dinding, pagar, dan pintu tertutup (Fitur Teman Anda)
+  const collision = createCollision(building);
 
   // Panel tombol
   const controlsPanel = document.createElement('div');
@@ -148,7 +152,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
 
     const hits = doorRaycaster.intersectObject(building, true);
 
-    // Periksa objek terdekat terlebih dahulu
     if (hits.length === 0) return;
 
     let target = hits[0].object;
@@ -208,7 +211,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
 
     const key = event.key.toLowerCase();
 
-    // Q untuk keluar dari Mode Berjalan
     if (key === 'q') {
       event.preventDefault();
       exit();
@@ -217,7 +219,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
 
     if (!pointer.isLocked) return;
 
-    // E untuk membuka atau menutup pintu
     if (key === 'e') {
       event.preventDefault();
       interactWithDoor();
@@ -246,7 +247,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
   function enter() {
     if (walkingMode) return;
 
-    // Simpan posisi tampilan 3D
     savedPosition.copy(camera.position);
     savedTarget.copy(orbitControls.target);
 
@@ -254,11 +254,9 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
     keys.clear();
 
     if (lastWalkPosition && lastWalkQuaternion) {
-      // Lanjutkan dari posisi terakhir
       camera.position.copy(lastWalkPosition);
       camera.quaternion.copy(lastWalkQuaternion);
     } else {
-      // Posisi awal Mode Berjalan
       camera.position.set(
         (bounds.min.x + bounds.max.x) / 2,
         floorY + eyeHeight,
@@ -287,7 +285,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
   function exit() {
     if (!walkingMode) return;
 
-    // Simpan posisi dan arah pandangan terakhir
     lastWalkPosition = camera.position.clone();
     lastWalkQuaternion = camera.quaternion.clone();
 
@@ -300,7 +297,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
 
     orbitControls.enabled = true;
 
-    // Kembalikan kamera ke tampilan 3D
     camera.position.copy(savedPosition);
 
     orbitControls.target.copy(savedTarget);
@@ -311,7 +307,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
     instruction.style.display = 'none';
   }
 
-  // Klik area 3D untuk mengunci mouse kembali
   function onCanvasClick() {
     if (walkingMode && !pointer.isLocked) {
       pointer.lock();
@@ -328,7 +323,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
     const delta = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    // Putar kamera
     if (keys.has('arrowleft')) {
       camera.rotation.y += turnSpeed * delta;
     }
@@ -337,7 +331,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
       camera.rotation.y -= turnSpeed * delta;
     }
 
-    // Ambil arah depan kamera
     camera.getWorldDirection(forward);
     forward.y = 0;
     forward.normalize();
@@ -365,6 +358,17 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
       nextX = THREE.MathUtils.clamp(nextX, minX, maxX);
       nextZ = THREE.MathUtils.clamp(nextZ, minZ, maxZ);
 
+      // Tahan di dinding / pagar / pintu tertutup (Fitur Teman Anda)
+      const moved = collision.resolve(
+        camera.position.x,
+        camera.position.z,
+        nextX,
+        nextZ,
+        currentFeetY
+      );
+      nextX = moved.x;
+      nextZ = moved.z;
+
       // Deteksi permukaan di posisi tujuan
       const nextGroundY = getGroundHeight(
         nextX,
@@ -375,7 +379,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
       if (nextGroundY !== null) {
         const heightDifference = nextGroundY - currentFeetY;
 
-        // Batas naik dan turun mengikuti anak tangga
         if (
           heightDifference <= 0.42 &&
           heightDifference >= -0.8
@@ -385,8 +388,6 @@ export function createWalkControls(camera, renderer, building, orbitControls) {
           camera.position.y = nextGroundY + eyeHeight;
         }
       } else {
-        // Pergerakan biasa ketika tidak berada di permukaan
-        // lantai atau tangga yang terdeteksi
         camera.position.x = nextX;
         camera.position.z = nextZ;
       }

@@ -2,37 +2,57 @@ import * as THREE from 'three';
 import { FLOOR_H, M, box } from './Shared.js';
 
 // ==========================================
-// TANGGA
+// TANGGA (2 buah)
+// Tangga kanan di dekat pintu belakang, tangga kiri di dekat pintu masuk
+// (cermin dari tangga kanan). Dasar tangga ada di dekat lorong (z = 2),
+// naik menjauhi lorong sampai ujung gedung (z = 12). Di lantai 2, pemain
+// pindah ke selasar di sebelah tangga lalu berjalan kembali ke lorong atas.
 // ==========================================
 
-export function createStairs() {
-  const stairs = new THREE.Group();
+export const STAIR = {
+  x: 18.2,      // tepi kiri tangga (tangga kanan)
+  width: 1.8,   // lebar tangga
+  zStart: 2,    // dasar tangga (dekat lorong)
+  zEnd: 12,     // puncak tangga (ujung gedung)
+  steps: 16,
+};
 
-  stairs.name = 'tangga';
+// Tangga kiri = cermin sumbu x dari tangga kanan
+export const STAIR_LEFT = {
+  ...STAIR,
+  x: -(STAIR.x + STAIR.width),   // -20
+};
 
-  const steps = 16;
-  const run = 10 / steps;
+function buildStair(parent, { x, width, zStart, zEnd, steps }) {
+  const run = (zEnd - zStart) / steps;
+  const centerX = x + width / 2;
 
   for (let i = 0; i < steps; i++) {
     const h = (FLOOR_H / steps) * (i + 1);
 
     const step = box(
-      stairs,
-      3,
+      parent,
+      width,
       h,
       run,
       M.corridor,
-      20,
+      centerX,
       h / 2,
-      12 - run * (i + 0.5)
+      zStart + run * (i + 0.5)
     );
 
     // Tandai sebagai permukaan yang dapat diinjak
-    if (step) {
-      step.userData.walkable = true;
-      step.userData.stairStep = true;
-    }
+    step.userData.walkable = true;
+    step.userData.stairStep = true;
   }
+}
+
+export function createStairs() {
+  const stairs = new THREE.Group();
+  stairs.name = 'tangga';
+
+  buildStair(stairs, STAIR);        // kanan (dekat pintu belakang)
+  buildStair(stairs, STAIR_LEFT);   // kiri (dekat pintu masuk)
 
   return stairs;
 }
