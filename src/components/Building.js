@@ -10,6 +10,10 @@ import { createStairs } from './building/Staircase.js';
 import { closeEnds } from './building/Entrance.js';
 import { createMosque } from './building/Masjid.js';
 import { createKantin } from './building/Kantin.js';
+import { createGazeboGarden } from './building/Gazebo.js';
+import { createKlinik } from './building/Klinik.js';
+import { createPosSatpam } from './building/PosSatpam.js';
+
 
 // TAMBAHKAN IMPORT TAMAN ANDA DI SINI
 import { createOutdoorArea } from './environment/OutdoorArea.js'; 
@@ -29,6 +33,49 @@ export function createBuilding() {
   taman.position.set(0, 0, 0); 
   building.add(taman);
   // =========================================================================
+
+  // ==========================================================
+  // FASILITAS TAMBAHAN KAMPUS
+  // ==========================================================
+
+  // 1. TAMAN MAHASISWA DAN GAZEBO
+  // Lokasi: tenggara gedung dan di luar jalan utama.
+  const gazebo = createGazeboGarden();
+
+  gazebo.position.set(
+    52,
+    0,
+    55
+  );
+
+  building.add(gazebo);
+
+
+  // 2. KLINIK KAMPUS
+  // Lokasi: utara parkiran, di lahan kosong.
+  const klinik = createKlinik();
+
+  klinik.position.set(
+    65,
+    0,
+    -55
+  );
+
+  building.add(klinik);
+
+
+  // 3. POS SATPAM
+  // Lokasi: dekat gerbang utama.
+  const posSatpam = createPosSatpam();
+
+  posSatpam.position.set(
+    13,
+    0,
+    81
+  );
+
+  building.add(posSatpam);
+
 
   // Urutan: 3 ruangan sisi belakang, lalu 3 ruangan sisi depan
   const plan = [
@@ -192,35 +239,59 @@ export function createBuilding() {
   roof.add(roofMesh);
   building.add(roof);
 
+  
   // ---------- Masjid ----------
-  const MOSQUE_GAP = 20; 
+  const MOSQUE_GAP = 40; // Sebelumnya 20, sekarang dimundurkan 20 unit
   const dx = -20.5 * (S - 1);
   const mx = -8 + dx;
   const mz = -30 - MOSQUE_GAP;
+
   const mosque = createMosque();
+
+  // Posisi masjid dikendalikan dari sini
   mosque.position.set(mx, 0, mz);
+
   building.add(mosque);
 
-  // Jalan penghubung dari pintu masuk ke pintu masjid (Kode Teman Anda)
-  const entryX = -22 * S;        
-  const roadX = entryX - 3;      
-  const doorX = mx - 9;          
-  box(building, 5, 0.1, 4, M.corridor, entryX - 2.5, -0.15, 0);                 
-  box(building, 4, 0.1, 2 - mz, M.corridor, roadX, -0.16, (2 + mz) / 2);        
+  // Jalan penghubung dari pintu masuk ke pintu masjid
+  const entryX = -22 * S;
+  const roadX = entryX - 3;
+  const doorX = mx - 9;
+
+  box(building, 5, 0.1, 4, M.corridor,
+    entryX - 2.5, -0.15, 0);
+
+  box(building, 4, 0.1, 2 - mz, M.corridor,
+    roadX, -0.16, (2 + mz) / 2);
+
   box(building, Math.abs(doorX - roadX) + 4, 0.1, 4, M.corridor,
-    (doorX + roadX) / 2, -0.15, mz);                                            
-  box(building, 4, 0.1, 4, M.corridor, doorX, -0.15, mz);
+    (doorX + roadX) / 2, -0.15, mz);
+
+  box(building, 4, 0.1, 4, M.corridor,
+    doorX, -0.15, mz);
+
 
   // ---------- Kantin (Kode Teman Anda) ----------
-  const KANTIN_GAP = 25;            
-  const edgeX = 22 * S;             
+  
+  // ---------- Kantin di samping kantin OutdoorArea ----------
   const kantin = createKantin();
-  kantin.position.set(edgeX + KANTIN_GAP + 8, 0, 0);
+
+  // Posisi di sebelah kanan kantin oranye OutdoorArea.js
+  const KANTIN_X = 18;
+  const KANTIN_Z = -65;
+
+  kantin.position.set(
+    KANTIN_X,
+    0,
+    KANTIN_Z
+  );
+
   building.add(kantin);
 
-  // Jalan dari pintu belakang gedung ke kantin
-  box(building, KANTIN_GAP, 0.1, 4, M.corridor,
-    edgeX + KANTIN_GAP / 2, -0.15, 0);
+
+  // // Jalan dari pintu belakang gedung ke kantin
+  // box(building, KANTIN_GAP, 0.1, 4, M.corridor,
+  //   edgeX + KANTIN_GAP / 2, -0.15, 0);
 
   // 0 = semua lantai, 1 = lantai 1, 2 = lantai 2
   building.userData.showFloor = (n) => {

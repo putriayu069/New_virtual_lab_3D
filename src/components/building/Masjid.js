@@ -50,7 +50,7 @@ function wudhuArea(parent, cx, title, color, floorColor) {
 export function createMosque() {
   const mosque = new THREE.Group();
   mosque.name = 'masjid';
-  mosque.position.set(-8, 0, -30); // di samping gedung
+  mosque.position.set(-8, 0, -70); // di samping gedung
   mosque.rotation.y = Math.PI;     // pintu menghadap jalan masuk
   const H = 5;
 
